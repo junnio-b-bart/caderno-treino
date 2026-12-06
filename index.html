@@ -408,6 +408,7 @@ function cartaoTreino(p,d,T,feito){
     ${f?`<p class="note" style="font-style:normal">${FASES[f].nota}</p>`:""}
     <ul class="exlist">${L.map(e=>`<li>${temVideo(e)?`<a class="vid" href="${videoUrl(e)}" target="_blank" rel="noopener">${esc(e.n)}<span class="play">▶ vídeo</span></a>`:`<span>${esc(e.n)}</span>`}<span class="spec">${e.s}×${e.t?mmss(e.t)+(e.lados?" /lado":""):e.r.replace(" cada perna","").replace(" cada lado","")}${e.b?" · el. "+e.b:""}</span></li>`).join("")}</ul>
     ${hoje?(feito?`<button class="btn block" data-start="${T}" data-date="${key(d)}">Fazer de novo</button>`:`<button class="btn solid block" data-start="${T}" data-date="${key(d)}">Começar treino</button>`):""}
+    ${hoje&&!feito?`<details><summary class="lbl" style="cursor:pointer">trocar o treino de hoje</summary><div class="chips" style="padding-top:8px">${"ABCD".split("").filter(k=>k!==T).map(k=>`<button class="chip" data-start="${k}" data-date="${key(d)}">${P[k].nome}</button>`).join("")}</div></details>`:""}
   </div>`;
 }
 function vHoje(p){
