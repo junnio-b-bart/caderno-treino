@@ -271,11 +271,14 @@ function lsSet(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
 const api=()=>lsGet(LS+":api","")||API_PADRAO;
 const PADROES={
   junnio:{nome:"Júnnio",agenda:[{desde:"2026-11-06",dias:[0,1,3,4]}],log:{},cargas:{},
-    retorno:{desde:"2026-11-09",motivo:"Último treino registrado: 07/07 (perna). São 4 meses parado, e a troca de academia por elástico muda o estímulo. As duas primeiras semanas são pra voltar sem dor e sem lesão; força volta rápido, fôlego demora mais."}},
+    retorno:{desde:"2026-12-07",motivo:"Último treino registrado: 07/07 (perna). São 5 meses parado, e a troca de academia por elástico muda o estímulo. As duas primeiras semanas são pra voltar sem dor e sem lesão; força volta rápido, fôlego demora mais."}},
   jessica:{nome:"Jéssica",agenda:[{desde:"2026-11-06",dias:[1,3,5]}],log:{},cargas:{}}
 };
 let data=lsGet(LS+":dados",null)||JSON.parse(JSON.stringify(PADROES));
 for(const id in PERFIS){ if(!data[id]) data[id]=JSON.parse(JSON.stringify(PADROES[id])); if(!data[id].cargas) data[id].cargas={}; }
+// Volta adiada: a rampa começa na semana do primeiro treino de verdade (07/12/2026), não em 09/11.
+function ajustarRetorno(p){ if(p&&p.retorno&&p.retorno.desde==="2026-11-09"&&!Object.keys(p.log||{}).length){ p.retorno=JSON.parse(JSON.stringify(PADROES.junnio.retorno)); return true } return false }
+if(ajustarRetorno(data.junnio)) lsSet(LS+":dados",data);
 let fila=lsGet(LS+":fila",[]), syncState=api()?"carregando":"sem-planilha", enviando=false;
 
 function enfileirar(op){
@@ -302,7 +305,7 @@ async function baixar(){
     const r=await fetch(api()); const j=await r.json(); if(!j.ok) throw 0;
     let mudou=false;
     for(const id in PERFIS){
-      if(j.perfis[id]){ data[id]=j.perfis[id]; if(!data[id].cargas) data[id].cargas={}; mudou=true }
+      if(j.perfis[id]){ data[id]=j.perfis[id]; if(!data[id].cargas) data[id].cargas={}; mudou=true; if(id==="junnio"&&ajustarRetorno(data[id])) enfileirar({acao:"perfil",id,perfil:data[id]}) }
       else enfileirar({acao:"perfil",id,perfil:data[id]});
     }
     lsSet(LS+":dados",data); syncState=fila.length?"pendente":"ok";
