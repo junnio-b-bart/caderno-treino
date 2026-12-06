@@ -277,7 +277,13 @@ const PADROES={
 let data=lsGet(LS+":dados",null)||JSON.parse(JSON.stringify(PADROES));
 for(const id in PERFIS){ if(!data[id]) data[id]=JSON.parse(JSON.stringify(PADROES[id])); if(!data[id].cargas) data[id].cargas={}; }
 // Volta adiada: a rampa começa na semana do primeiro treino de verdade (07/12/2026), não em 09/11.
-function ajustarRetorno(p){ if(p&&p.retorno&&p.retorno.desde==="2026-11-09"&&!Object.keys(p.log||{}).length){ p.retorno=JSON.parse(JSON.stringify(PADROES.junnio.retorno)); return true } return false }
+function ajustarRetorno(p){
+  let m=false;
+  if(p&&p.retorno&&p.retorno.desde==="2026-11-09"&&!Object.keys(p.log||{}).length){ p.retorno=JSON.parse(JSON.stringify(PADROES.junnio.retorno)); m=true }
+  // primeiro treino de volta (06/12/2026): Treino A no lugar do circuito
+  if(p){ if(!p.trocas) p.trocas={}; if(!p.trocasFixas){ p.trocasFixas=true; if(!p.trocas["2026-12-06"]&&!(p.log||{})["2026-12-06"]){ p.trocas["2026-12-06"]="A" } m=true } }
+  return m
+}
 if(ajustarRetorno(data.junnio)) lsSet(LS+":dados",data);
 let fila=lsGet(LS+":fila",[]), syncState=api()?"carregando":"sem-planilha", enviando=false;
 
@@ -321,6 +327,7 @@ let ui={tab:"hoje",who:lsGet(LS+":who","junnio"),mes:null,sel:null,run:null};
 const prof=()=>data[ui.who];
 function diasEm(p,d){const k=key(d);let r=null;for(const a of [...p.agenda].sort((x,y)=>x.desde<y.desde?-1:1)) if(a.desde<=k) r=a.dias;return r}
 function treinoDe(p,d){
+  if(p.trocas&&p.trocas[key(d)]) return p.trocas[key(d)];
   const dias=diasEm(p,d); if(!dias||!dias.includes(d.getDay())) return null;
   const ord=[...dias].sort((a,b)=>((a+6)%7)-((b+6)%7));
   return "ABCD"[ord.indexOf(d.getDay())%4];
@@ -408,7 +415,7 @@ function cartaoTreino(p,d,T,feito){
     ${f?`<p class="note" style="font-style:normal">${FASES[f].nota}</p>`:""}
     <ul class="exlist">${L.map(e=>`<li>${temVideo(e)?`<a class="vid" href="${videoUrl(e)}" target="_blank" rel="noopener">${esc(e.n)}<span class="play">▶ vídeo</span></a>`:`<span>${esc(e.n)}</span>`}<span class="spec">${e.s}×${e.t?mmss(e.t)+(e.lados?" /lado":""):e.r.replace(" cada perna","").replace(" cada lado","")}${e.b?" · el. "+e.b:""}</span></li>`).join("")}</ul>
     ${hoje?(feito?`<button class="btn block" data-start="${T}" data-date="${key(d)}">Fazer de novo</button>`:`<button class="btn solid block" data-start="${T}" data-date="${key(d)}">Começar treino</button>`):""}
-    ${hoje&&!feito?`<details><summary class="lbl" style="cursor:pointer">trocar o treino de hoje</summary><div class="chips" style="padding-top:8px">${"ABCD".split("").filter(k=>k!==T).map(k=>`<button class="chip" data-start="${k}" data-date="${key(d)}">${P[k].nome}</button>`).join("")}</div></details>`:""}
+    ${hoje&&!feito?`<details><summary class="lbl" style="cursor:pointer">trocar o treino de hoje</summary><div class="chips" style="padding-top:8px">${"ABCD".split("").filter(k=>k!==T).map(k=>`<button class="chip" data-troca="${k}" data-date="${key(d)}">${P[k].nome}</button>`).join("")}</div></details>`:""}
   </div>`;
 }
 function vHoje(p){
@@ -654,6 +661,7 @@ document.addEventListener("click",ev=>{
   if(d.start){
     if(ui.keep&&ui.keep.T===d.start&&ui.keep.date===d.date&&ui.keep.who===ui.who){ui.run=ui.keep;ui.keep=null;lockScreen();render();return}
     ui.keep=null; iniciarSessao(d.start,d.date);return}
+  if(d.troca){const p=prof();if(!p.trocas)p.trocas={};p.trocas[d.date]=d.troca;save(ui.who);render();return}
   if(d.mes){ui.mes=new Date(ui.mes.getFullYear(),ui.mes.getMonth()+Number(d.mes),1);render();return}
   if(d.dia){ui.sel=d.dia;render();return}
   if(d.marca){const p=prof(),L=exs(d.t,p,parse(d.marca)),de=L.reduce((a,e)=>a+e.s,0),id=d.marca+"-"+ui.who+"-"+Date.now().toString(36);

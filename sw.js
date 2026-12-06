@@ -1,7 +1,7 @@
 // Guarda o app no aparelho pra abrir mesmo sem internet.
 // Página: tenta a rede primeiro (pra pegar atualizações) e cai no que está guardado.
 // Fontes: usa o que está guardado e atualiza por trás.
-const CACHE = "caderno-v2";
+const CACHE = "caderno-v3";
 const BASE = ["./", "./index.html", "./manifest.webmanifest", "./apple-touch-icon.png", "./icon-192.png", "./icon-512.png"];
 
 self.addEventListener("install", e => {
